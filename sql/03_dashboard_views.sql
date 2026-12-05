@@ -6,9 +6,16 @@
 
 -- ---------------------------------------------------------------------
 -- 1. Kualitas angkatan per semester (halaman Credit Quality, Q5 dan Q6)
---    npl_mob6_rate : persen kredit yang NPL di umur 6 bulan (MOB 6),
---                    per semester pencairan (angkatan)
---    approval_rate : persen pengajuan yang disetujui, per semester pengajuan
+--    npl_mob6_rate         : persen kredit yang NPL di umur 6 bulan (MOB 6),
+--                            per semester pencairan (angkatan)
+--    approval_rate         : persen pengajuan yang disetujui, per semester
+--                            pengajuan (semua skor)
+--    approval_rate_550_649 : approval rate khusus skor 550-649, kelompok
+--                            yang dilonggarkan saat Program Akselerasi UMKM.
+--                            Dipakai di chart "NPL at MOB 6 vs Approval Rate
+--                            (Score 550-649)". Kolom baru ditaruh paling
+--                            akhir karena CREATE OR REPLACE VIEW hanya boleh
+--                            menambah kolom di akhir.
 -- ---------------------------------------------------------------------
 CREATE OR REPLACE VIEW mart.v_vintage_semester AS
 WITH npl_mob6 AS (
@@ -22,7 +29,9 @@ WITH npl_mob6 AS (
 approval AS (
   SELECT EXTRACT(YEAR FROM application_date)::int || '-S' || CASE WHEN EXTRACT(MONTH FROM application_date) <= 6 THEN 1 ELSE 2 END AS semester,
          COUNT(*) AS pengajuan,
-         SUM(flag_disetujui) AS disetujui
+         SUM(flag_disetujui) AS disetujui,
+         COUNT(*) FILTER (WHERE kelompok_skor = '2. 550-649') AS pengajuan_550_649,
+         SUM(flag_disetujui) FILTER (WHERE kelompok_skor = '2. 550-649') AS disetujui_550_649
   FROM mart.loan_applications
   GROUP BY 1
 )
@@ -30,7 +39,8 @@ SELECT a.semester,
        a.pengajuan,
        ROUND(a.disetujui::numeric / a.pengajuan, 4) AS approval_rate,
        n.kredit_mob6,
-       ROUND(n.npl_mob6::numeric / n.kredit_mob6, 4) AS npl_mob6_rate
+       ROUND(n.npl_mob6::numeric / n.kredit_mob6, 4) AS npl_mob6_rate,
+       ROUND(a.disetujui_550_649::numeric / NULLIF(a.pengajuan_550_649, 0), 4) AS approval_rate_550_649
 FROM approval a
 LEFT JOIN npl_mob6 n ON n.semester = a.semester;
 

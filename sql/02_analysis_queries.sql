@@ -1,6 +1,9 @@
 -- =====================================================================
 -- Bank Arunika: query untuk pertanyaan bisnis
 -- Database: PostgreSQL. Schema: clean (data bersih), mart (siap analisis)
+--
+-- Query sumber setiap angka di deck (termasuk uji validasi dan dampak
+-- rekomendasi) ada di 04_sumber_angka_deck.sql.
 -- =====================================================================
 
 
